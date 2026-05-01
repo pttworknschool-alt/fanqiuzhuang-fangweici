@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHƯƠNG HƯỚNG, VỊ TRÍ - fanqiuzhuanglaoshi</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --bg-color: #f8f9fa;
+            --font-zh: "Kaiti", "STKaiti", "KaiTi_GB2312", "Microsoft YaHei", serif;
+            --font-vi: "Arial", sans-serif;
+        }
+
+        body {
+            font-family: var(--font-vi);
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .watermark {
+            position: fixed;
+            bottom: 8px;
+            right: 8px;
+            font-size: 11px;
+            color: rgba(0,0,0,0.25);
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        #login-screen, #game-screen, #result-screen {
+            width: 98%;
+            max-width: 1000px;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            margin-top: 10px;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        h1 { color: var(--primary-color); font-size: 1.8rem; margin: 10px 0; }
+        .instruction { color: #555; margin-bottom: 15px; font-weight: bold; }
+
+        input[type="text"] {
+            padding: 15px;
+            width: 80%;
+            max-width: 300px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 15px 40px;
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        #stats {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: #eef2f7;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        /* Layout 3 hàng x 5 cột */
+        .grid-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .column-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 5px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .grid-side {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr); /* 5 cột */
+            grid-template-rows: repeat(3, 1fr);    /* 3 hàng */
+            gap: 10px;
+        }
+
+        .card {
+            background: #fff;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 85px;
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        /* Cỡ chữ to */
+        .card.zh { font-family: var(--font-zh); font-size: 1.6rem; font-weight: bold; }
+        .card.zh span { font-family: var(--font-vi); font-size: 1rem; color: #444; font-weight: normal; margin-top: 4px; }
+        .card.vi { font-family: var(--font-vi); font-size: 1.3rem; font-weight: bold; color: #2c3e50; }
+
+        .card.selected { background: #fff9c4; border-color: #fbc02d; transform: scale(1.05); z-index: 2; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .card.wrong { animation: shake 0.4s; background-color: var(--error-color) !important; color: white !important; }
+        .card.wrong span { color: white !important; }
+        .card.hidden { opacity: 0; pointer-events: none; visibility: hidden; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        /* Responsive cho điện thoại */
+        @media (max-width: 768px) {
+            .grid-side { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(5, 1fr); } /* Quay dọc cho mobile dễ nhìn */
+            .card.zh { font-size: 1.3rem; min-height: 70px; }
+            .card.vi { font-size: 1.1rem; min-height: 70px; }
+            h1 { font-size: 1.4rem; }
+            #stats { font-size: 0.9rem; padding: 10px; }
+        }
+
+        #result-screen, #game-screen { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="watermark">范秋莊 fanqiuzhuang</div>
+
+    <div id="login-screen">
+        <h1>PHƯƠNG HƯỚNG, VỊ TRÍ</h1>
+        <p style="color: #3498db; font-weight: bold;">fanqiuzhuanglaoshi</p>
+        <p class="instruction">Hướng dẫn: Nối từ và nghĩa tương ứng.</p>
+        <input type="text" id="username" placeholder="Nhập tên của bạn..." autocomplete="off"><br>
+        <button onclick="startGame()">START</button>
+    </div>
+
+    <div id="game-screen">
+        <div id="stats">
+            <div>👤 <span id="display-name"></span></div>
+            <div>⏱️ <span id="timer">0</span>s</div>
+            <div>❌ Lỗi: <span id="error-count">0</span></div>
+        </div>
+
+        <div class="grid-layout">
+            <div>
+                <div class="column-header">Hán tự & Pinyin</div>
+                <div class="grid-side" id="left-grid"></div>
+            </div>
+            <hr style="width:100%; border: 0; border-top: 1px dashed #ccc; margin: 5px 0;">
+            <div>
+                <div class="column-header">Nghĩa tiếng Việt</div>
+                <div class="grid-side" id="right-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <h2 style="color: var(--success-color); font-size: 2rem;">HOÀN THÀNH!</h2>
+        <div id="final-stats" style="font-size: 1.3rem; line-height: 2; margin: 20px 0;"></div>
+        <button onclick="location.reload()">CHƠI LẠI</button>
+    </div>
+
+    <script>
+        const rawData = [
+            {zh: "上 / 上", py: "shàng", vi: "Trên"},
+            {zh: "下 / 下", py: "xià", vi: "Dưới"},
+            {zh: "前 / 前", py: "qián", vi: "Trước"},
+            {zh: "后 / 後", py: "hòu", vi: "Sau"},
+            {zh: "左 / 左", py: "zuǒ", vi: "Trái"},
+            {zh: "右 / 右", py: "yòu", vi: "Phải"},
+            {zh: "里 / 裡", py: "lǐ", vi: "Trong"},
+            {zh: "外 / 外", py: "wài", vi: "Ngoài"},
+            {zh: "旁边 / 旁邊", py: "pángbiān", vi: "Bên cạnh"},
+            {zh: "中间 / 中間", py: "zhōngjiān", vi: "Ở giữa"},
+            {zh: "对面 / 對面", py: "duìmiàn", vi: "Đối diện"},
+            {zh: "东 / 東", py: "dōng", vi: "Đông"},
+            {zh: "西 / 西", py: "xī", vi: "Tây"},
+            {zh: "南 / 南", py: "nán", vi: "Nam"},
+            {zh: "北 / 北", py: "běi", vi: "Bắc"}
+        ];
+
+        let selectedZh = null;
+        let selectedVi = null;
+        let errors = 0;
+        let matched = 0;
+        let startTime;
+        let timerTicker;
+
+        function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+        function startGame() {
+            const user = document.getElementById('username').value.trim();
+            if(!user) { alert("Bạn ơi, nhập tên đã nhé!"); return; }
+            
+            document.getElementById('display-name').innerText = user;
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+
+            setupBoard();
+            startTime = Date.now();
+            timerTicker = setInterval(() => {
+                document.getElementById('timer').innerText = Math.floor((Date.now() - startTime)/1000);
+            }, 1000);
+        }
+
+        function setupBoard() {
+            const leftGrid = document.getElementById('left-grid');
+            const rightGrid = document.getElementById('right-grid');
+
+            const leftData = shuffle([...rawData]);
+            const rightData = shuffle([...rawData]);
+
+            leftData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'card zh';
+                div.innerHTML = `${item.zh} <span>${item.py}</span>`;
+                div.onclick = () => handleSelect(div, 'zh', item.vi);
+                leftGrid.appendChild(div);
+            });
+
+            rightData.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'card vi';
+                div.innerText = item.vi;
+                div.onclick = () => handleSelect(div, 'vi', item.vi);
+                rightGrid.appendChild(div);
+            });
+        }
+
+        function handleSelect(el, type, val) {
+            if(el.classList.contains('hidden')) return;
+
+            if(type === 'zh') {
+                if(selectedZh === el) { el.classList.remove('selected'); selectedZh = null; }
+                else {
+                    if(selectedZh) selectedZh.classList.remove('selected');
+                    selectedZh = el;
+                    el.classList.add('selected');
+                    selectedZh.val = val;
+                }
+            } else {
+                if(selectedVi === el) { el.classList.remove('selected'); selectedVi = null; }
+                else {
+                    if(selectedVi) selectedVi.classList.remove('selected');
+                    selectedVi = el;
+                    el.classList.add('selected');
+                    selectedVi.val = val;
+                }
+            }
+
+            if(selectedZh && selectedVi) {
+                if(selectedZh.val === selectedVi.val) {
+                    const z = selectedZh; const v = selectedVi;
+                    setTimeout(() => {
+                        z.classList.add('hidden');
+                        v.classList.add('hidden');
+                        matched++;
+                        if(matched === rawData.length) finishGame();
+                    }, 250);
+                } else {
+                    errors++;
+                    document.getElementById('error-count').innerText = errors;
+                    selectedZh.classList.add('wrong');
+                    selectedVi.classList.add('wrong');
+                    const z = selectedZh; const v = selectedVi;
+                    setTimeout(() => {
+                        z.classList.remove('wrong', 'selected');
+                        v.classList.remove('wrong', 'selected');
+                    }, 500);
+                }
+                selectedZh = null;
+                selectedVi = null;
+            }
+        }
+
+        function finishGame() {
+            clearInterval(timerTicker);
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('result-screen').style.display = 'block';
+            
+            const name = document.getElementById('username').value;
+            const time = document.getElementById('timer').innerText;
+            document.getElementById('final-stats').innerHTML = 
+                `Học viên: <b>${name}</b><br>` +
+                `Thời gian hoàn thành: <b>${time} giây</b><br>` +
+                `Số lần chọn sai: <b>${errors}</b>`;
+        }
+    </script>
+</body>
+</html>
